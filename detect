@@ -1,0 +1,416 @@
+#IMPORT THE ESSENTIAL LIBRARIES 
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.tree import plot_tree
+from imblearn.over_sampling import SMOTE
+from sklearn .tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.naive_bayes import GaussianNB
+from xgboost import XGBClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score,classification_report
+from sklearn import metrics
+import warnings
+
+warnings.filterwarnings("ignore")
+
+#READING THE .CSV FILE
+df = pd.read_csv("C:/Users/anany/Downloads/heart_2020_cleaned.csv.zip")
+#data from heart_2020_cleaned.csv file has been loaded to the dataframe named df using read_excel.
+
+df2=df
+
+df.head()
+#head() method returns the headers(default 5 rows)and a specified number of rows, srting from top.
+
+df.shape
+#shape property returns tuple containing the shape of dataframe.
+#heart_2020_cleaned.csv dataset contains 319795 rows and 18 columns.
+
+df.info()
+#info() method provides more information about the dataset
+#from the above info in heart_2020_cleaned.csv dataset there is no null values  and all the columns contains object
+#and float values
+
+df.describe()
+#describe() method returns the description of the data in the dataframe i.e., statistical information for each column.
+
+df.dtypes
+#dtypes provide the data type of the column.
+
+df.value_counts('HeartDisease')
+#The value_counts method in pandas provides the counts of unique values in a specified column.
+#it will give you the counts of each unique value in the 'HeartDisease' column in the dataframe of.
+
+df.isnull().sum()
+#The isnull().sum() method in pandas is used to get the count of missing values (NaNs) in each column of a DataFrame.
+
+df.nunique()
+#The nunique method in pandas returns the number of unique values in each column of a dataframe
+
+df.duplicated().sum()
+#The duplicated method in pandas identifies duplicate rows in a dataframe. when combined with the sum method 
+#it will count the number of dupicate rows.
+
+df = df.drop_duplicates()
+#The drop_duplicates method in pandas is used to remove duplicate rows from a dataframe.
+
+cat_data=df.select_dtypes(include='object')
+num_data=df.select_dtypes(exclude='object')
+print("categorical features: ", cat_data.columns.to_list())
+print("numerical features; ", num_data.columns.to_list())
+df.head()
+
+#select_dtypes method in Pandas is used to separate the categorical and numerical features of Dataframe df.
+
+plt.figure(figsize=(20,10))
+sns.boxplot(data=num_data)
+plt.title('Boxplots of Numerical Features')
+plt.show()
+
+#This will generate a plot where each numerical feature in your Dataframe is represented as a boxplot,
+#allowing you to see the distribution,median and potential outlires of each feature.
+
+#Interpretation
+#If the boxplot shows outlires on the hogher end of a feature(BMI),it might indicate individuals with unusually high readings
+# compared to the majority of the population in the dataset. These outliers could be data entry errors.
+#Similarly, outliers on the lower end (SleepTime) might represent individuols with unusually low values relative to the set.
+
+sns.countplot(data=df, x='HeartDisease',hue='HeartDisease',palette=["#990033","#fee440"])
+
+#The count plot will show the count of occurrences for each category in the 'HeartDisease'coLumn, with different colors for
+#each category as specified by the palette.
+
+labels = df['HeartDisease'].value_counts().index
+colors=['#3399FF','#FFFF33']
+explode=[0, 0.1]
+
+plt.pie(df['HeartDisease'].value_counts(), autopct='%1.1f%%')
+plt.title('Have Heart Disease')
+
+#This pie chart will show the proportion of individuals with and without heart disease, using different colors and an
+#exploded slice to highlight the second category.
+
+
+smoking = df.groupby(['Smoking', 'HeartDisease']).size()
+
+sns.countplot(x='Smoking',data=df, hue='HeartDisease',palette = ['#9b5de5','#fee440'])
+
+plt.title('Smokers and Heart Disease')
+
+#This plot will show the counts of heavy drinkers and non- drinkers, differentiated by whether they have heart disease,
+#allowing you to observe any potential relationship between alcohol consumption and heart disease.
+
+alcohol = df.groupby(['AlcoholDrinking', 'HeartDisease'])['HeartDisease'].count()
+
+sns.countplot(x='AlcoholDrinking',data=df,hue='HeartDisease')
+
+plt. title('Heavy drinkers and heart disease')
+
+#This plot will show the counts of heavy drinkers and non- drinkers, differentiated by whether they have heart disease,
+#allowing you to observe any potential relationship between alcohol consumption and heart disease.
+
+stroke=df.groupby(['Stroke','HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='PhysicalHealth',data=df,hue='HeartDisease',palette=["#ff66b2","#fee440"])
+plt.title('Stroke and Heart Disease')
+plt.xticks(rotation=90)
+
+#This plot will show the counts Of individuals with different physical health statuses,differentiated by whether they have
+#heart disease, allowing you to observe any potential relationship between physical health and heart disease
+
+
+MentalHealth=df.groupby([ 'MentalHealth','HeartDisease']), [' HeartDisease'].count
+
+sns.countplot(x='MentalHealth',data=df, hue='HeartDisease',palette=['#9b5de5','#fee440'])
+
+plt.title('MentalHealth and Heart Disease')
+plt.xticks(rotation=90)
+
+#This plot will show the counts of individuals with different mental health statuses, differentiated by whether they have
+#heart disease, allowing you to observe any potential relationship between mental health and heart disease.
+
+MentalHealth=df.groupby(['MentalHealth','HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='MentalHealth',data=df, hue='HeartDisease',palette=['#9b5de5','#fee440'])
+
+plt.title('MentalHealth and Heart Disease')
+plt.xticks(rotation=90)
+
+#This plot will show the counts of individuals with different mental health statuses, differentiated by whether they have
+#heart disease, allowing you to observe any potential relationship between mental health and heart disease.
+
+walking=df.groupby(['DiffWalking','HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='DiffWalking',data=df, hue='HeartDisease',palette=['#99ccff','#fee440'])
+
+plt.title('Difficulty Walking and Heart Disease')
+
+#This plot will show the counts of individuals with and without difficulty walking, differentiated by whether they have
+#heart disease, allowing you to observe any potential relationship between difficulty walking and heart disease
+
+
+print(df.columns)  # Check column names
+print(df.head())   # Check first few rows of data
+
+plt.title('AgeCategory and Heart Disease')
+
+#This plot will show the counts of individuals in different age categories, differentiated by whether they have heart 
+#disease, allowing you to observe any potential relationship between age and heart disease.
+
+race = df.groupby(['Race','HeartDisease'])['HeartDisease'].count
+
+fig = plt.figure(figsize=(14,4))
+sns.countplot(x='Race',data=df,hue='HeartDisease',palette=["#66ffff","#fee440"])
+
+plt.title('Race and Heart Disease')
+
+#This plot will show the counts of individuals by race, differentiated by whether they have heart disease, allowing you to
+#observe any potential relationship between race and heart disease.
+
+diabetic = df.groupby(['Diabetic', 'HeartDisease'])['HeartDisease'].count
+
+fig  = plt.figure(figsize=(10,4))
+
+sns.countplot(x='Diabetic', data=df, hue='HeartDisease', palette=["#ffb266", "#808080"])
+
+plt.title('Diabetics and Heart Disease')
+
+#This plot will show the ciunts of individuals with different diabetes statuses, differentiated br whether they have heart
+#disease, allowing you to observe any potential relationship between diabetes and heart disease.
+
+phys = df.groupby(['PhysicalActivity', 'HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='PhysicalActivity', data=df, hue='HeartDisease', palette =["#00ff00", "#fee448"])
+
+plt.title('Physical Activity and Heart Disease')
+
+#This plot will show the counts of individuals with different levels of physical activity, differentiated by whether they 
+#have heart disease, allowing you to observe any potential relationship between physical activity and heart disease
+
+health = df.groupby(['GenHealth', 'HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='GenHealth', data=df, hue='HeartDisease', palette= ["#cce@cc", "afee440"])
+
+plt.title('General Health and Heart Disease')
+
+#This plot will show the counts of individuals with different perceptions of general health, differentiated by whether they 
+##have heart disease, allowing you to observe any potential relationship between general health and heart disease.
+
+asthma = df.groupby(['Asthma', 'HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='Asthma', data=df, hue='HeartDisease', palette=["#0066cc", "#fee440"])
+
+plt.title('Asthma and Heart Disease')
+
+#This plot will show the counts of individuals with and without asthma, differentiated by whether they have heart disease, 
+#allowing you to observe any potential relationship between asthma and heart disease.
+
+kiddis = df.groupby(['KidneyDisease','HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='KidneyDisease',data=df,hue='HeartDisease',palatte=["#4c0099","#fee440"])
+
+plt.title('Kidney and Heart Disease')
+
+#This plot will show the counts of individuals with and without kidney disease, differentiated by whether they have heart disease, 
+#allowing you to observe any potential relationship between kidney and heart disease.
+
+skin_cancer = df.groupby(['SkinCancer','HeartDisease'])['HeartDisease'].count
+
+sns.countplot(x='SkinCancer',data=df,hue='HeartDisease',palatte=["#336600","#fee440"])
+
+plt.title('Skin Cancer and Heart Disease')
+
+#This plot will show the counts of individuals with and without skin cancer disease, differentiated by whether they have heart disease, 
+#allowing you to observe any potential relationship between skin cancer and heart disease.
+
+#Our target is unbalanced
+cols = ['HeartDisease','Smoking','Alcohol Drinking','Stroke','DiffWalking','AgeCategory','Race','Diabitic','PhysicalActivity','GenHealth','Asthma','KidneyDisease','SkinCancer']
+df2[cols] = df2[cols].apply(LabelEncoder().fit_transform)
+
+# Transform your categorical variables into a format suitable for machine learning models using label encoder 
+# while ensuring your target variable is appropriately encoded for classification tasks.
+
+df2.head()
+
+x = df2.drop('HeartDisease', axis=1).values
+y = df2['HeartDisease'].values
+
+# Ensure that your encoding (LabelEncoder or pd.get_dummies depending on the variable type) 
+# has been applied correctly before splitting into x (features) and y (target). 
+# This setup prepares your data for training and evaluating machine learning models.
+
+x
+
+y
+
+sm = SMOTE(random_state=42)
+X, Y = sm.fit_resample(x, y)
+
+# NOTE (Synthetic Minority Over-sampling Technique) to handle class imbalance in your target variable (y) 
+# after encoding it.
+
+plt.figure(figsize=(15,15))
+sns.heatmap(df2.corr(), annot=True, fmt='0.2f')
+plt.show()
+
+# This heatmap helps in identifying potential multicollinearity (high correlations between predictors), 
+# which may impact certain machine learning models. 
+# It also provides insights into which variables might be most influential in predicting the 
+# target variable ('HeartDisease', in this case)
+
+# SPLITTING THE DATASET
+
+x_train, x_test, y_train, y_test = train_test_split(X, Y, test_size=0.30, random_state=42)
+
+# train_test_split(X, Y, test_size=0.30, random_state=42): Splits X (features) and Y (target) into training and testing sets.
+# test_size=0.30: Specifies that 30% of the data should be used for testing, and the remaining 70% will be used for training.
+# random_state=42: Provides a seed for random number generation. This ensures that the data split is reproducible.
+# X_train: Contains the training features.
+# X_test: Contains the testing features.
+# y_train: Contains the training target values.
+# y_test: Contains the testing target values.
+
+
+dt = DecisionTreeClassifier(max_depth=5, max_features=14)
+
+# This setup allows to build a decision tree classifier with specified constraints on depth and feature usage, 
+# suitable for your classification task using the data split into x_train and y_train.
+
+dt.fit(x_train, y_train)
+
+# This method trains (fits) the decision tree classifier (dt) on the training data (x_train and y_train).
+
+print(dt.score(x_train, y_train))
+print(dt.score(x_test, y_test))
+
+# dt.score(x_train, y_train): Calculates the accuracy score of the model (dt) on the training set (x_train, y_train).
+# dt.score(x_test, y_test): Calculates the accuracy score of the model (dt) on the testing set (x_test, y_test).
+
+print(classification_report(y_test, dt.predict(x_test)))
+
+# classification_report from sklearn.metrics. This function generates a detailed classification report that includes 
+# precision, recall, F1-score, and support for each class.
+# classification_report(y_test, y_pred): Computes a classification report based on the predicted values (y_pred) and the true 
+# labels (y_test) from the testing set (x_test).
+# 
+# Accuracy: Represents the overall correctness of predictions.
+# Precision: The ratio of correctly predicted positive observations to the total predicted positives.
+# Recall: The ratio of correctly predicted positive observations to all observations in the actual class.
+# F1-score: The weighted average of precision and recall. It considers both false positives and false negatives into account.
+# Support: The number of occurrences of each class in y_test.
+
+plt.figure(figsize=(12,8))
+plot_tree(dt, filled=True, feature_names=df2.drop('HeartDisease', axis=1).columns, class_names=['No', 'Yes'])
+
+plt.show()
+
+# KNN ALGORITHM
+
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(x_train, y_train)
+
+# KNeighborsClassifier(n_neighbors=5): Creates a K-Nearest Neighbors classifier object.
+# n_neighbors=5: Specifies the number of neighbors to consider when making predictions. This is a hyperparameter 
+# that can be tuned based on the data and problem context.
+# knn.fit(x_train, y_train): Trains (fits) the K-Nearest Neighbors classifier on the training data (x_train, y_train).
+
+y_pred = knn.predict(x_test)
+
+# knn.predict(x_test): Uses the trained KNeighborsClassifier (knn) to predict the target variable (y_pred) for the testing 
+# data (x_test).
+
+accuracy = accuracy_score(y_test, y_pred)
+report = classification_report(y_test, y_pred)
+
+# accuracy_score(y_test, y_pred): Computes the accuracy score of the predictions (y_pred) compared to the true labels (y_test)
+# from the testing set.
+# classification_report(y_test, y_pred): Generates a detailed classification report that includes precision, recall, F1-score
+# and support for each class.
+
+print(f"Accuracy: {accuracy}")
+print(f"Classification Report:\n{report}")
+
+# print(f"Accuracy: {accuracy}"): This line uses an f-string to print the accuracy score. The {accuracy} placeholder is 
+# replaced with the actual value computed by accuracy_score(y_test, y_pred).
+# print(f"Classification Report:\n{report}"): Similarly, this line uses an f-string to print the classification report. The 
+# \n is used to add a newline for better readability.
+
+xgb = XGBClassifier(n_estimators=500, max_depth=3, learning_rate=0.1)
+
+# XGBClassifier(n_estimators=500, max_depth=3, learning_rate=0.1): Creates an XGBoost classifier object (xgb) with:
+# n_estimators: Number of boosting rounds (trees) to build.
+# max_depth: Maximum depth of each tree.
+# Learning_rate: Step size shrinkage used in update to prevent overfitting.
+
+xgb.fit(x_train, y_train)
+
+# xgb.fit(x_train, y_train): Trains (fits) the XGBoost classifier on the training data (x_train, y_train).
+
+print(xgb.score(x_train, y_train))
+print(xgb.score(x_test, y_test))
+
+# xgb.score(x_train, y_train): Calculates the accuracy score on the training data (x_train, y_train).
+# xgb.score(x_test, y_test): Calculates the accuracy score on the testing data (x_test, y_test).
+
+print(classification_report(y_test, xgb.predict(x_test)))
+
+# classification_report(y_test, xgb.predict(x_test)): This function generates a detailed classification report that includes
+# precision, recall, F1-score, and support for each class (0 and 1 in your case, related to 'No Heart Disease' and 
+# 'Heart Disease').
+
+rf = RandomForestClassifier(n_estimators=50, max_depth=5, max_features=12)
+
+# RandomForestClassifier(n_estimators=50, max_depth=5, max_features=12): Creates a Random Forest classifier object (rf) with:
+# n_estimators: Number of trees in the forest.
+# max_depth: Maximum depth of each tree.
+# max_features: Number of features to consider when looking for the best split.
+
+rf.fit(x_train, y_train)
+
+# rf.fit(x_train, y_train): Trains (fits) the Random Forest classifier on the training data (x_train, y_train).
+
+print(rf.score(x_train, y_train))
+print(rf.score(x_test, y_test))
+
+# rf.score(x_train, y_train): Calculates the accuracy score on the training data (x_train, y_train).
+# rf.score(x_test, y_test): Calculates the accuracy score on the testing data (x_test, y_test).
+
+print(classification_report(y_test, rf.predict(x_test)))
+
+# Accuracy scores of each algorithm
+accuracy_dt = 0.80
+accuracy_knn = 0.87
+accuracy_nb = 0.71
+accuracy_xg = 0.93
+accuracy_rf = 0.82
+
+accuracies = [accuracy_dt, accuracy_knn, accuracy_nb, accuracy_xg, accuracy_rf]
+labels = ['Decision Tree', 'KNN', 'Naive Bayes', 'XGBoost', 'Random Forest']
+
+# Create a bar plot
+plt.figure(figsize=(10, 6))
+bars = plt.bar(labels, accuracies, color=['blue', 'green', 'orange', 'brown', 'red'])
+
+# Add labels and title
+plt.xlabel('Accuracy')
+plt.ylabel('Algorithm')
+plt.title('Comparison of Algorithm Performance')
+
+for bar, accuracy in zip(bars, accuracies):
+    plt.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.01, 
+             f'{accuracy:.2f}', ha='center', va='bottom')
+
+# Display the plot
+plt.show()
+
+
+
+
+
+
+
